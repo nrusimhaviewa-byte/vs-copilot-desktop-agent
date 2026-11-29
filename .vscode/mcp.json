@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "desktopagent": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/server/mcp-copilot-server.js"
+      ]
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "name": "vs-copilot-desktop-agent",
+  "displayName": "Developer Copilot Desktop Agent (@desktopagent)",
+  "description": "Copilot Agent + Single HTML Desktop Hub: Task-based smart app picker, taskbar & window organizer, Calendar Invite, Outlook Mail, Teams Chat, Oracle SQL Developer, and Visual Studio time-savers.",
+  "version": "1.0.0",
+  "publisher": "devproductivity",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onChatParticipant:desktopagent.copilot",
+    "onCommand:desktopagent.openDashboard"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "desktopagent.openDashboard",
+        "title": "Desktop Agent: Open Single HTML Command Center"
+      },
+      {
+        "command": "desktopagent.arrangeIdeSplit",
+        "title": "Desktop Agent: Arrange All Apps (IDE 70/30 Split)"
+      }
+    ],
+    "chatParticipants": [
+      {
+        "id": "desktopagent.copilot",
+        "name": "desktopagent",
+        "fullName": "Developer Desktop Copilot Agent",
+        "description": "Tell me your task and I'll pick & launch the right desktop app, arrange windows, send invites/mail/Teams chats, or open SQL Developer & Visual Studio.",
+        "isSticky": true,
+        "commands": [
+          {
+            "name": "task",
+            "description": "Smart Task Router: Describe your task and let the agent pick & launch the right app(s)"
+          },
+          {
+            "name": "arrange",
+            "description": "Arrange all open taskbar & desktop apps into one place (grid, ide-focus, columns)"
+          },
+          {
+            "name": "invite",
+            "description": "Send zero-setup Outlook calendar meeting invite"
+          },
+          {
+            "name": "mail",
+            "description": "Compose or send developer email via Outlook"
+          },
+          {
+            "name": "teams",
+            "description": "Send direct Microsoft Teams chat or launch call"
+          },
+          {
+            "name": "sql",
+            "description": "Open Oracle SQL Developer (optionally with a SQL query)"
+          },
+          {
+            "name": "vs",
+            "description": "Launch Visual Studio, clean bin/obj build caches, or kill stuck ports"
+          },
+          {
+            "name": "hub",
+            "description": "Open the Single HTML Desktop Command Center UI"
+          }
+        ]
+      }
+    ],
+    "languageModelTools": [
+      {
+        "name": "desktopagent_route_task",
+        "displayName": "Route Task to Best Desktop App",
+        "modelDescription": "Analyzes the user's developer task, automatically picks the right desktop/software app(s), arranges windows, and launches the workflow.",
+        "canBeReferencedInPrompt": true,
+        "toolReferenceName": "desktopTaskRouter",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "task": {
+              "type": "string",
+              "description": "What the developer wants to accomplish"
+            },
+            "autoExecute": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "required": [
+            "task"
+          ]
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "start": "node server/local-desktop-server.js --open-app",
+    "server": "node server/local-desktop-server.js",
+    "mcp": "node server/mcp-copilot-server.js",
+    "compile": "tsc -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.95.0",
+    "typescript": "^5.6.3"
+  }
+}

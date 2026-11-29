@@ -1,0 +1,6 @@
+node_modules/
+dist/
+agent-config.json
+sql-scratchpad/
+*.vsix
+.DS_Store
