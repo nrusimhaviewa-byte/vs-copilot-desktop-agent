@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Developer Copilot Desktop Command Center (@desktopagent)</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-elevated: #111827;
+      --card: #151e31;
+      --card-hover: #1a253d;
+      --border: #24324d;
+      --border-highlight: #6366f1;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent-vs: #8b5cf6;
+      --accent-sql: #f59e0b;
+      --accent-teams: #5b5fc7;
+      --accent-mail: #0ea5e9;
+      --accent-cal: #10b981;
+      --accent-win: #ec4899;
+      --success: #22c55e;
+      --warning: #eab308;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #172038 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 15, 25, 0.86);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6, #0ea5e9);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .status-cluster { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .roi-pill {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+    }
+    .conn-pill {
+      background: rgba(148, 163, 184, 0.1); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      display: flex; align-items: center; gap: 7px; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
+    .dot.live { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+    .container {
+      max-width: 1440px; margin: 0 auto; padding: 20px 24px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    .copilot-router {
+      background: linear-gradient(145deg, rgba(30, 41, 69, 0.9), rgba(19, 27, 46, 0.95));
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      border-radius: var(--radius); padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+    .router-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
+    }
+    .router-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #c7d2fe; }
+    .badge-copilot {
+      background: rgba(99, 102, 241, 0.22); color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      font-size: 11px; padding: 2px 8px; border-radius: 999px; font-family: Consolas, monospace;
+    }
+    .router-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+    .router-input {
+      flex: 1; min-width: 260px; background: #0b101d; border: 1px solid var(--border);
+      color: var(--text); padding: 11px 14px; border-radius: 10px; font-size: 13.5px; outline: none;
+    }
+    .router-input:focus { border-color: var(--primary); }
+    .btn {
+      border: 1px solid transparent; border-radius: 10px; padding: 9px 15px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: all 0.15s ease; color: var(--text); background: #1f2b45;
+    }
+    .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #4f46e5); box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35); }
+    .btn-success { background: linear-gradient(135deg, #10b981, #059669); }
+    .btn-outline { background: rgba(255, 255, 255, 0.04); border-color: var(--border); color: #cbd5e1; }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .preset-strip { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .preset-label { font-size: 11.5px; color: var(--muted); margin-right: 2px; }
+    .chip {
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
+      color: #cbd5e1; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+    }
+    .chip:hover, .chip.active { background: rgba(99, 102, 241, 0.22); border-color: #6366f1; color: #fff; }
+
+    .agent-decision-box {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      background: rgba(11, 16, 29, 0.78); border: 1px solid rgba(99, 102, 241, 0.35); display: none;
+    }
+    .agent-decision-box.visible { display: block; }
+    .picked-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .picked-pill {
+      background: rgba(99, 102, 241, 0.18); border: 1px solid rgba(129, 140, 248, 0.5);
+      padding: 5px 10px; border-radius: 8px; font-size: 12px;
+    }
+    .picked-pill span { color: var(--muted); font-size: 11px; display: block; }
+
+    .unified-dock-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 18px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .section-head h2 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .app-dock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 10px; }
+    .dock-app {
+      background: #0e1525; border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: all 0.15s;
+    }
+    .dock-app:hover { border-color: #6366f1; background: #131d33; transform: translateY(-1px); }
+    .dock-app.agent-picked { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3); }
+    .dock-top { display: flex; align-items: center; justify-content: space-between; }
+    .app-icon-badge {
+      width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12px; background: rgba(99, 102, 241, 0.18); color: #a5b4fc;
+    }
+    .run-tag { font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.12); color: var(--muted); }
+    .run-tag.running { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .dock-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dock-cat { font-size: 11px; color: var(--muted); }
+
+    .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .widgets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(410px, 1fr)); gap: 18px; }
+    @media (max-width: 500px) { .widgets-grid { grid-template-columns: 1fr; } }
+
+    .widget-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; display: flex; flex-direction: column; gap: 13px; position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .widget-card.picked-highlight {
+      border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.32), 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+    .picked-ribbon {
+      display: none; position: absolute; top: 12px; right: 14px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff;
+      font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; letter-spacing: 0.03em;
+    }
+    .widget-card.picked-highlight .picked-ribbon { display: inline-block; }
+
+    .widget-head { display: flex; align-items: center; gap: 11px; }
+    .w-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;
+    }
+    .widget-head h3 { font-size: 15px; font-weight: 700; }
+    .widget-head p { font-size: 12px; color: var(--muted); }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .input, .textarea, .select {
+      background: #0b101d; border: 1px solid var(--border); color: var(--text);
+      border-radius: 9px; padding: 8px 11px; font-size: 12.5px; font-family: inherit; outline: none;
+    }
+    .input:focus, .textarea:focus { border-color: var(--primary); }
+    .textarea { resize: vertical; min-height: 74px; }
+    .code-area { font-family: 'Cascadia Code', Consolas, monospace; font-size: 12px; background: #070b14; color: #fde68a; min-height: 92px; }
+
+    .layout-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+    .layout-opt {
+      background: #0b101d; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px; cursor: pointer; text-align: center; transition: all 0.15s;
+    }
+    .layout-opt:hover, .layout-opt.selected { border-color: var(--accent-win); background: rgba(236, 72, 153, 0.1); }
+    .mini-screen {
+      height: 40px; border: 1px solid #334155; border-radius: 5px;
+      margin-bottom: 6px; padding: 3px; display: flex; gap: 3px;
+    }
+    .pane { background: rgba(236, 72, 153, 0.35); border-radius: 3px; }
+    .layout-opt span { font-size: 11.5px; font-weight: 600; display: block; }
+
+    .win-list { max-height: 145px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+    .win-item {
+      background: #0b101d; border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
+    }
+    .win-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .win-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+    .segmented { display: inline-flex; background: #0b101d; border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 3px; }
+    .seg-btn { background: transparent; border: none; color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+    .seg-btn.active { background: #1e293b; color: #fff; }
+
+    .widget-footer { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    #toast {
+      position: fixed; bottom: 22px; right: 24px; z-index: 100;
+      background: #111827; border: 1px solid #6366f1; color: #fff;
+      padding: 12px 18px; border-radius: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      font-size: 13px; max-width: 420px; transform: translateY(130%); opacity: 0; transition: all 0.22s ease;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <h1>Developer Copilot Desktop Hub</h1>
+        <p>Visual Studio &amp; VS Code Agent (<code>@desktopagent</code>) • Single HTML Command Center</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <div class="roi-pill" title="Estimated developer context-switching time saved">
+        ⏱️ Time Saved: <span id="timeSavedVal">0</span> mins
+      </div>
+      <div class="conn-pill">
+        <span id="connDot" class="dot"></span>
+        <span id="connLabel">Checking Desktop Bridge...</span>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="refreshDesktopStatus()">↻ Refresh Apps</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="copilot-router">
+      <div class="router-header">
+        <div class="router-title">
+          ✨ Smart Task-to-App Agent Router
+          <span class="badge-copilot">@desktopagent /task</span>
+        </div>
+        <span style="font-size:12px;color:var(--muted);">Tell the agent your task — it picks the right desktop app(s), pre-fills widgets &amp; arranges your screen</span>
+      </div>
+
+      <div class="router-bar">
+        <input
+          id="taskInput"
+          type="text"
+          class="router-input"
+          placeholder="e.g., Debug slow customer Oracle SQL query and ping dba@company.com on Teams..."
+          onkeydown="if(event.key==='Enter') runSmartRouter(false)"
+        />
+        <button class="btn btn-outline" onclick="runSmartRouter(false)">🎯 Pick App &amp; Stage Widget</button>
+        <button class="btn btn-primary" onclick="runSmartRouter(true)">🚀 Pick App &amp; Launch Now</button>
+      </div>
+
+      <div class="preset-strip">
+        <span class="preset-label">Try 1-click task intents:</span>
+        <button class="chip" onclick="useTaskPreset('Start my morning workspace: open Visual Studio, SQL Developer, Teams, Outlook and arrange split screen')">☀️ Morning Dev Stack</button>
+        <button class="chip" onclick="useTaskPreset('Inspect slow Oracle SQL table query in SQL Developer')">🗄️ Debug Oracle SQL</button>
+        <button class="chip" onclick="useTaskPreset('Clean stuck bin/obj build cache and open Visual Studio')">🛠️ Fix VS Build &amp; Code</button>
+        <button class="chip" onclick="useTaskPreset('Schedule 30 min Sprint Code Review calendar invite tomorrow 11am with dev@company.com')">📅 Book Code Review</button>
+        <button class="chip" onclick="useTaskPreset('Send release notes email to qa@company.com and ping team on Teams chat')">📣 Release Sign-off</button>
+      </div>
+
+      <div id="agentDecisionBox" class="agent-decision-box">
+        <div id="agentSummaryText" style="font-size:13px;font-weight:700;color:#e0e7ff;"></div>
+        <div id="agentPickedPills" class="picked-pills"></div>
+      </div>
+    </section>
+
+    <section class="unified-dock-card">
+      <div class="section-head">
+        <h2>🧩 All Desktop &amp; Software Apps in One Place <span id="appCountBadge" class="badge-copilot">10 Apps</span></h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-outline" onclick="toggleAddCustomApp()">+ Add Custom App (.exe)</button>
+          <button class="btn btn-sm btn-success" onclick="launchFullWorkspace()">⚡ Launch Core Dev Workspace</button>
+        </div>
+      </div>
+
+      <div id="customAppDrawer" style="display:none;margin-bottom:12px;padding:10px;background:#0b101d;border:1px solid var(--border);border-radius:10px;">
+        <div class="field-row" style="align-items:end;">
+          <div class="field">
+            <label>App Display Name</label>
+            <input id="customAppName" class="input" placeholder="e.g., DBeaver / WinSCP / Redis Insight" />
+          </div>
+          <div class="field" style="display:flex;flex-direction:row;gap:8px;align-items:end;">
+            <div style="flex:1;">
+              <label>Executable Full Path (.exe)</label>
+              <input id="customAppPath" class="input" style="width:100%;" placeholder="C:\Program Files\App\app.exe" />
+            </div>
+            <button class="btn btn-primary" onclick="saveCustomApp()">Pin to Dock</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="softwareDockGrid" class="app-dock-grid"></div>
+    </section>
+
+    <div class="filter-bar">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="filterWidgets('all', this)">All 6 App Widgets</button>
+        <button class="tab-btn" onclick="filterWidgets('picked', this)">✨ Agent Picked</button>
+        <button class="tab-btn" onclick="filterWidgets('dev', this)">💻 Desktop, VS &amp; SQL</button>
+        <button class="tab-btn" onclick="filterWidgets('comms', this)">💬 Calendar, Mail &amp; Teams</button>
+      </div>
+    </div>
+
+    <section class="widgets-grid">
+
+      <!-- WIDGET 1: TASKBAR & DESKTOP WINDOW ORGANIZER -->
+      <article id="widget-organizer" class="widget-card" data-group="dev">
+        <span class="picked-ribbon">✨ AGENT PICKED</span>
+        <div class="widget-head">
+          <div class="w-icon" style="background:rgba(236,72,153,0.16);color:#f472b6;">🪟</div>
+          <div>
+            <h3>1. Taskbar &amp; Window Snap Studio</h3>
+            <p>Arrange all open taskbar apps onto one screen &amp; center taskbar</p>
+          </div>
+        </div>
+
+        <div class="layout-picker">
+          <div class="layout-opt selected" data-layout="ide-focus" onclick="selectLayout('ide-focus', this)">
+            <div class="mini-screen">
+              <div class="pane" style="width:68%;"></div>
+              <div style="width:32%;display:flex;flex-direction:column;gap:3px;">
+                <div class="pane" style="flex:1;"></div>
+                <div class="pane" style="flex:1;"></div>
+              </div>
+            </div>
+            <span>IDE 70/30 Split</span>
+          </div>
+
+          <div class="layout-opt" data-layout="grid" onclick="selectLayout('grid', this)">
+            <div class="mini-screen" style="flex-wrap:wrap;">
+              <div class="pane" style="width:48%;height:46%;"></div>
+              <div class="pane" style="width:48%;height:46%;"></div>
+              <div class="pane" style="width:48%;height:46%;"></div>
+              <div class="pane" style="width:48%;height:46%;"></div>
+            </div>
+            <span>Quad Tile Grid</span>
+          </div>
+
+          <div class="layout-opt" data-layout="columns" onclick="selectLayout('columns', this)">
+            <div class="mini-screen">
+              <div class="pane" style="flex:1;"></div>
+              <div class="pane" style="flex:1.4;"></div>
+              <div class="pane" style="flex:1;"></div>
+            </div>
+            <span>3-Col Cockpit</span>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-size:12px;color:var(--muted);font-weight:600;">Windows Taskbar Icons:</span>
+          <div class="segmented" id="taskbarSeg">
+            <button class="seg-btn active" data-val="center" onclick="setSeg('taskbarSeg', this)">Center Group</button>
+            <button class="seg-btn" data-val="left" onclick="setSeg('taskbarSeg', this)">Left Align</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Open Windows Live Control (<span id="openWinCount">0</span> active)</label>
+          <div id="openWindowsList" class="win-list">
+            <div style="font-size:12px;color:var(--muted);padding:8px;">Connect local bridge (`Launch-Desktop-Tool.bat`) to inspect &amp; snap live windows.</div>
+          </div>
+        </div>
+
+        <div class="widget-footer">
+          <button class="btn btn-primary" style="flex:1;background:linear-gradient(135deg,#ec4899,#db2777);" onclick="executeArrangeWindows()">
+            🪟 Arrange All Open Apps Now
+          </button>
+        </div>
+      </article>
+
+      <!-- WIDGET 2: OUTLOOK CALENDAR INVITE STUDIO -->
+      <article id="widget-calendar" class="widget-card" data-group="comms">
+        <span class="picked-ribbon">✨ AGENT PICKED</span>
+        <div class="widget-head">
+          <div class="w-icon" style="background:rgba(16,185,129,0.16);color:#34d399;">📅</div>
+          <div>
+            <h3>2. Calendar Invite Studio</h3>
+            <p>Zero-setup Outlook COM invite composer + universal <code>.ics</code></p>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="chip" onclick="applyCalTemplate('PR Code Review', 30)">🔍 PR Review</button>
+          <button class="chip" onclick="applyCalTemplate('Sprint Technical Sync', 30)">🏃 Sprint Sync</button>
+          <button class="chip" onclick="applyCalTemplate('DB Schema Walkthrough', 45)">🗄️ DB Review</button>
+          <button class="chip" onclick="applyCalTemplate('Prod Bug Triage', 30)">🚨 Bug Triage</button>
+        </div>
+
+        <div class="field">
+          <label>Meeting Subject</label>
+          <input id="calSubject" class="input" value="Developer Technical Sync" />
+        </div>
+
+        <div class="field">
+          <label>Attendees (emails separated by ; or ,)</label>
+          <input id="calAttendees" class="input" placeholder="teammate@company.com; lead@company.com" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Start Date &amp; Time</label>
+            <input id="calStart" type="datetime-local" class="input" />
+          </div>
+          <div class="field">
+            <label>Duration</label>
+            <div class="segmented" id="calDurSeg">
+              <button class="seg-btn" data-val="15" onclick="setSeg('calDurSeg', this)">15m</button>
+              <button class="seg-btn active" data-val="30" onclick="setSeg('calDurSeg', this)">30m</button>
+              <button class="seg-btn" data-val="45" onclick="setSeg('calDurSeg', this)">45m</button>
+              <button class="seg-btn" data-val="60" onclick="setSeg('calDurSeg', this)">1h</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Agenda &amp; Meeting Link Note</label>
+          <textarea id="calBody" class="textarea">Agenda:
+1. Quick walkthrough & blockers
+2. Decisions & next steps</textarea>
+        </div>
+
+        <div class="widget-footer">
+          <button class="btn btn-success" style="flex:1;" onclick="sendCalendarInvite(false)">📅 Open Invite in Outlook</button>
+          <button class="btn btn-outline" onclick="downloadIcsFallback()">⬇ .ics File</button>
+        </div>
+      </article>
+
+      <!-- WIDGET 3: SMART DEVELOPER MAIL COMPOSER -->
+      <article id="widget-mail" class="widget-card" data-group="comms">
+        <span class="picked-ribbon">✨ AGENT PICKED</span>
+        <div class="widget-head">
+          <div class="w-icon" style="background:rgba(14,165,233,0.16);color:#38bdf8;">✉️</div>
+          <div>
+            <h3>3. Developer Mail Studio</h3>
+            <p>Instant engineering templates via Outlook COM or <code>mailto:</code></p>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="chip" onclick="applyMailTemplate('pr')">✅ PR Ready</button>
+          <button class="chip" onclick="applyMailTemplate('release')">🚀 Release Notes</button>
+          <button class="chip" onclick="applyMailTemplate('sql')">🗄️ SQL Patch Sign-off</button>
+          <button class="chip" onclick="applyMailTemplate('eod')">📊 Daily Status</button>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>To</label>
+            <input id="mailTo" class="input" placeholder="dev-team@company.com" />
+          </div>
+          <div class="field">
+            <label>Priority</label>
+            <div class="segmented" id="mailPrioSeg">
+              <button class="seg-btn" data-val="low" onclick="setSeg('mailPrioSeg', this)">Low</button>
+              <button class="seg-btn active" data-val="normal" onclick="setSeg('mailPrioSeg', this)">Normal</button>
+              <button class="seg-btn" data-val="high" onclick="setSeg('mailPrioSeg', this)">❗ High</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Subject</label>
+          <input id="mailSubject" class="input" value="[PR Ready] Feature branch ready for code review" />
+        </div>
+
+        <div class="field">
+          <label>Message Body</label>
+          <textarea id="mailBody" class="textarea">Hi Team,
+
+The latest changes have been tested locally and pushed for review.
+- Build & unit tests: Passing
+- Impacted modules: API & DB layer
+
+Please review when convenient. Thanks!</textarea>
+        </div>
+
+        <div class="widget-footer">
+          <button class="btn btn-primary" style="flex:1;background:linear-gradient(135deg,#0ea5e9,#0284c7);" onclick="sendDeveloperMail()">✉️ Compose in Outlook</button>
+          <button class="btn btn-outline" onclick="openMailtoFallback()">↗ mailto:</button>
+        </div>
+      </article>
+
+      <!-- WIDGET 4: MICROSOFT TEAMS INSTANT CHAT & CALL -->
+      <article id="widget-teams" class="widget-card" data-group="comms">
+        <span class="picked-ribbon">✨ AGENT PICKED</span>
+        <div class="widget-head">
+          <div class="w-icon" style="background:rgba(91,95,199,0.22);color:#a5b4fc;">💬</div>
+          <div>
+            <h3>4. Microsoft Teams Direct Chat</h3>
+            <p>Zero-click deep-link chat &amp; instant developer huddle launcher</p>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="chip" onclick="setTeamsQuickMsg('Hey! My PR is up for review whenever you have 5 mins 👀')">👀 PR Review Ping</button>
+          <button class="chip" onclick="setTeamsQuickMsg('Build & deployment passed on QA ✅ Ready for verification!')">✅ Build Green</button>
+          <button class="chip" onclick="setTeamsQuickMsg('Quick 2-minute screen share to check this SQL/API behavior? 🎧')">🎧 Quick Huddle?</button>
+          <button class="chip" onclick="setTeamsQuickMsg('Heads up: running DB script on DEV environment now 🗄️')">🗄️ DB Notice</button>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Teammate Email(s) (comma separated)</label>
+            <input id="teamsUsers" class="input" placeholder="colleague@company.com" />
+          </div>
+          <div class="field">
+            <label>Chat Topic (for group chats)</label>
+            <input id="teamsTopic" class="input" placeholder="Sprint Hotfix Sync" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Instant Message</label>
+          <textarea id="teamsMessage" class="textarea">Hey! Quick update — latest changes are ready for testing. Let me know if everything looks good!</textarea>
+        </div>
+
+        <div class="widget-footer">
+          <button class="btn btn-primary" style="flex:1;background:linear-gradient(135deg,#5b5fc7,#4338ca);" onclick="launchTeamsAction('chat')">💬 Open Teams Chat</button>
+          <button class="btn btn-outline" onclick="launchTeamsAction('call')">📞 Start Teams Call</button>
+        </div>
+      </article>
+
+      <!-- WIDGET 5: ORACLE SQL DEVELOPER WORKSPACE -->
+      <article id="widget-sql" class="widget-card" data-group="dev">
+        <span class="picked-ribbon">✨ AGENT PICKED</span>
+        <div class="widget-head">
+          <div class="w-icon" style="background:rgba(245,158,11,0.16);color:#fbbf24;">🗄️</div>
+          <div>
+            <h3>5. Oracle SQL Developer Studio</h3>
+            <p>1-click launcher + SQL Scratchpad that opens directly in SQL Developer</p>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="chip" onclick="setSqlSnippet('sessions')">⚡ Active Sessions</button>
+          <button class="chip" onclick="setSqlSnippet('tables')">📋 Recent Tables</button>
+          <button class="chip" onclick="setSqlSnippet('locks')">🔒 DB Locks Check</button>
+          <button class="chip" onclick="setSqlSnippet('explain')">📈 Explain Plan</button>
+        </div>
+
+        <div class="field">
+          <label>SQL Scratchpad (opens as <code>.sql</code> worksheet inside SQL Developer)</label>
+          <textarea id="sqlScratchpad" class="textarea code-area">-- Quick Oracle SQL Scratchpad
+SELECT table_name, num_rows, last_analyzed
+FROM user_tables
+ORDER BY last_analyzed DESC NULLS LAST
+FETCH FIRST 20 ROWS ONLY;</textarea>
+        </div>
+
+        <div class="field">
+          <label>SQL Developer Path (auto-detects or paste <code>sqldeveloper.exe</code> once)</label>
+          <input id="sqlExePath" class="input" placeholder="Auto-detects C:\sqldeveloper\sqldeveloper.exe" />
+        </div>
+
+        <div class="widget-footer">
+          <button class="btn btn-primary" style="flex:1;background:linear-gradient(135deg,#d97706,#b45309);" onclick="openSqlDeveloper(false)">🗄️ Open SQL Developer</button>
+          <button class="btn btn-outline" onclick="openSqlDeveloper(true)">▶ Launch with SQL Script</button>
+        </div>
+      </article>
+
+      <!-- WIDGET 6: MICROSOFT VISUAL STUDIO TIME-SAVER STUDIO -->
+      <article id="widget-vs" class="widget-card" data-group="dev">
+        <span class="picked-ribbon">✨ AGENT PICKED</span>
+        <div class="widget-head">
+          <div class="w-icon" style="background:rgba(139,92,246,0.2);color:#c4b5fd;">♾️</div>
+          <div>
+            <h3>6. Visual Studio Developer Time-Saver</h3>
+            <p>Instant IDE launcher, <code>bin/obj</code> cache cleaner &amp; stuck port killer</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Solution (<code>.sln</code>) or Project Folder Path (optional)</label>
+          <input id="vsTargetPath" class="input" placeholder="C:\Projects\MyService\MyService.sln (leave blank to open IDE)" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Free Stuck Localhost Port</label>
+            <div style="display:flex;gap:6px;">
+              <input id="vsKillPortInput" type="number" class="input" style="width:95px;" value="5000" />
+              <button class="btn btn-outline btn-sm" style="flex:1;" onclick="runVsAction('kill-port')">⚡ Kill Port</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Fix Corrupted / Locked Builds</label>
+            <button class="btn btn-outline btn-sm" style="height:35px;" onclick="runVsAction('clean-build-cache')">🧹 Clean bin/ &amp; obj/</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="preset-label">Quick ports:</span>
+          <button class="chip" onclick="document.getElementById('vsKillPortInput').value=3000">3000</button>
+          <button class="chip" onclick="document.getElementById('vsKillPortInput').value=4200">4200</button>
+          <button class="chip" onclick="document.getElementById('vsKillPortInput').value=5000">5000</button>
+          <button class="chip" onclick="document.getElementById('vsKillPortInput').value=7071">7071</button>
+          <button class="chip" onclick="document.getElementById('vsKillPortInput').value=8080">8080</button>
+        </div>
+
+        <div class="widget-footer">
+          <button class="btn btn-primary" style="flex:1;background:linear-gradient(135deg,#8b5cf6,#6d28d9);" onclick="runVsAction('open-vs')">♾️ Open Visual Studio</button>
+          <button class="btn btn-outline" onclick="runVsAction('open-vscode')">💻 Open VS Code</button>
+        </div>
+      </article>
+
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:4789';
+    let bridgeOnline = false;
+    let selectedLayout = 'ide-focus';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+    }
+
+    function initDefaultTime() {
+      const now = new Date(Date.now() + 30 * 60000);
+      const pad = (n) => String(n).padStart(2, '0');
+      const localIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      document.getElementById('calStart').value = localIso;
+    }
+
+    function setSeg(groupId, btn) {
+      document.querySelectorAll(`#${groupId} .seg-btn`).forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function getSegVal(groupId) {
+      const active = document.querySelector(`#${groupId} .seg-btn.active`);
+      return active ? active.getAttribute('data-val') : '';
+    }
+
+    function selectLayout(layout, el) {
+      selectedLayout = layout;
+      document.querySelectorAll('.layout-opt').forEach((o) => o.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    async function callAgentApi(endpoint, method = 'GET', bodyObj = null) {
+      try {
+        const opts = { method, headers: { 'Content-Type': 'application/json' } };
+        if (bodyObj) opts.body = JSON.stringify(bodyObj);
+        const res = await fetch(`${API_BASE}${endpoint}`, opts);
+        return await res.json();
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function refreshDesktopStatus() {
+      const status = await callAgentApi('/api/status', 'GET');
+      const dot = document.getElementById('connDot');
+      const lbl = document.getElementById('connLabel');
+
+      if (!status || !status.ok) {
+        bridgeOnline = false;
+        dot.classList.remove('live');
+        lbl.textContent = 'Standalone HTML Mode (Run Launch-Desktop-Tool.bat for Win32 Bridge)';
+        renderFallbackCatalog();
+        return;
+      }
+
+      bridgeOnline = true;
+      dot.classList.add('live');
+      lbl.textContent = 'Desktop Agent Connected (:4789)';
+      document.getElementById('timeSavedVal').textContent = status.timeSavedMinutes || 0;
+
+      if (status.config && status.config.sqlDeveloperPath && !document.getElementById('sqlExePath').value) {
+        document.getElementById('sqlExePath').value = status.config.sqlDeveloperPath;
+      }
+
+      renderSoftwareDock(status.softwareCatalog || []);
+      renderOpenWindows(status.runningWindows || []);
+    }
+
+    function renderFallbackCatalog() {
+      const fallback = [
+        { id: 'visualstudio', name: 'Visual Studio', category: 'IDE', running: false, icon: '♾️' },
+        { id: 'vscode', name: 'VS Code', category: 'IDE', running: false, icon: '💻' },
+        { id: 'sqldeveloper', name: 'Oracle SQL Developer', category: 'Database', running: false, icon: '🗄️' },
+        { id: 'outlook', name: 'Microsoft Outlook', category: 'Comms', running: false, icon: '✉️' },
+        { id: 'teams', name: 'Microsoft Teams', category: 'Comms', running: false, icon: '💬' },
+        { id: 'terminal', name: 'Windows Terminal', category: 'DevOps', running: false, icon: '⌨️' }
+      ];
+      renderSoftwareDock(fallback);
+    }
+
+    const ICON_MAP = {
+      vs: '♾️', code: '💻', sql: '🗄️', db: '🛢️',
+      mail: '✉️', teams: '💬', term: '⌨️', api: '🚀',
+      docker: '🐳', web: '🌐', app: '📦'
+    };
+
+    function renderSoftwareDock(catalog) {
+      const grid = document.getElementById('softwareDockGrid');
+      document.getElementById('appCountBadge').textContent = `${catalog.length} Apps`;
+      grid.innerHTML = catalog.map((app) => `
+        <div class="dock-app" data-appid="${app.id}" onclick="launchCatalogApp('${app.id}', '${(app.name || '').replace(/'/g, '')}')">
+          <div class="dock-top">
+            <div class="app-icon-badge">${ICON_MAP[app.icon] || app.icon || '⚡'}</div>
+            <span class="run-tag ${app.running ? 'running' : ''}">${app.running ? '● Running' : (app.installed ? 'Ready' : 'DeepLink')}</span>
+          </div>
+          <div class="dock-name" title="${app.name}">${app.name}</div>
+          <div class="dock-cat">${app.category} • Click to open</div>
+        </div>
+      `).join('');
+    }
+
+    function renderOpenWindows(wins) {
+      document.getElementById('openWinCount').textContent = wins.length;
+      const list = document.getElementById('openWindowsList');
+      if (!wins.length) {
+        list.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px;">No foreground windows detected.</div>`;
+        return;
+      }
+      list.innerHTML = wins.slice(0, 12).map((w) => `
+        <div class="win-item">
+          <div class="win-title" title="${w.title.replace(/"/g, '&quot;')}">
+            <strong>[${w.processName}]</strong> ${w.title}
+          </div>
+          <div class="win-actions">
+            <button class="btn btn-sm btn-outline" onclick="controlWin(${w.handle}, 'focus')" title="Bring to front">Focus</button>
+            <button class="btn btn-sm btn-outline" onclick="controlWin(${w.handle}, 'snap-left')" title="Snap Left 50%">◄</button>
+            <button class="btn btn-sm btn-outline" onclick="controlWin(${w.handle}, 'snap-right')" title="Snap Right 50%">►</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function controlWin(handle, operation) {
+      const res = await callAgentApi('/api/action', 'POST', { action: 'window-control', payload: { handle, operation } });
+      if (res && res.message) showToast(res.message);
+    }
+
+    async function launchCatalogApp(appId, name) {
+      if (!bridgeOnline) {
+        if (appId === 'teams') { window.location.href = 'msteams:/'; return; }
+        if (appId === 'outlook') { window.location.href = 'mailto:'; return; }
+        showToast(`Start Launch-Desktop-Tool.bat to launch ${name} directly from browser.`);
+        return;
+      }
+      showToast(`Launching ${name}...`);
+      const res = await callAgentApi('/api/action', 'POST', { action: 'launch-app', payload: { appId } });
+      if (res) {
+        showToast(res.message || `Triggered ${name}`);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+        setTimeout(refreshDesktopStatus, 1000);
+      }
+    }
+
+    function toggleAddCustomApp() {
+      const el = document.getElementById('customAppDrawer');
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function saveCustomApp() {
+      const name = document.getElementById('customAppName').value.trim();
+      const path = document.getElementById('customAppPath').value.trim();
+      if (!name || !path) return showToast('Enter both App Name and .exe Path.');
+      const res = await callAgentApi('/api/action', 'POST', { action: 'add-custom-app', payload: { name, path } });
+      if (res) {
+        showToast(res.message);
+        if (res.ok) {
+          document.getElementById('customAppDrawer').style.display = 'none';
+          refreshDesktopStatus();
+        }
+      }
+    }
+
+    async function launchFullWorkspace() {
+      if (!bridgeOnline) return showToast('Run Launch-Desktop-Tool.bat first to orchestrate desktop apps.');
+      showToast('Launching core developer stack & arranging windows...');
+      const res = await callAgentApi('/api/action', 'POST', {
+        action: 'launch-workspace',
+        payload: { apps: ['visualstudio', 'sqldeveloper', 'teams', 'outlook'] }
+      });
+      if (res) {
+        showToast(res.message);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+        refreshDesktopStatus();
+      }
+    }
+
+    function useTaskPreset(text) {
+      document.getElementById('taskInput').value = text;
+      runSmartRouter(false);
+    }
+
+    function localRouteTaskFallback(taskText) {
+      const lower = taskText.toLowerCase();
+      const picked = [];
+      if (/sql|oracle|db|table|query|schema/.test(lower)) picked.push({ id: 'sqldeveloper', name: 'Oracle SQL Developer', reason: 'Database/SQL intent detected', widgetId: 'widget-sql' });
+      if (/visual studio|vs|code|c#|build|clean|port|debug/.test(lower)) picked.push({ id: 'visualstudio', name: 'Visual Studio', reason: 'Coding/build intent detected', widgetId: 'widget-vs' });
+      if (/calendar|invite|meeting|schedule|sync|review/.test(lower)) picked.push({ id: 'outlook-calendar', name: 'Outlook Calendar', reason: 'Meeting scheduling intent', widgetId: 'widget-calendar' });
+      if (/mail|email|release notes|status/.test(lower)) picked.push({ id: 'outlook-mail', name: 'Outlook Mail', reason: 'Email communication intent', widgetId: 'widget-mail' });
+      if (/teams|chat|ping|message|call/.test(lower)) picked.push({ id: 'teams', name: 'Microsoft Teams', reason: 'Instant chat intent', widgetId: 'widget-teams' });
+      if (!picked.length || /arrange|split|grid|taskbar|morning|workspace/.test(lower)) {
+        picked.push({ id: 'window-organizer', name: 'Taskbar & Window Studio', reason: 'Screen & taskbar arrangement', widgetId: 'widget-organizer' });
+      }
+      return {
+        ok: true,
+        summary: `Agent analyzed your task and picked: ${picked.map((p) => p.name).join(' + ')}`,
+        pickedApps: picked
+      };
+    }
+
+    async function runSmartRouter(autoExecute) {
+      const task = document.getElementById('taskInput').value.trim();
+      if (!task) return showToast('Describe what task you want to do first!');
+
+      let res = null;
+      if (bridgeOnline) {
+        res = await callAgentApi('/api/route-task', 'POST', { task, autoExecute });
+      }
+      if (!res || !res.ok) {
+        res = localRouteTaskFallback(task);
+      }
+
+      document.querySelectorAll('.widget-card').forEach((w) => w.classList.remove('picked-highlight'));
+      document.querySelectorAll('.dock-app').forEach((d) => d.classList.remove('agent-picked'));
+
+      (res.pickedApps || []).forEach((app) => {
+        const w = document.getElementById(app.widgetId);
+        if (w) w.classList.add('picked-highlight');
+        const dockItem = document.querySelector(`.dock-app[data-appid="${app.id.replace('-calendar','').replace('-mail','')}"]`);
+        if (dockItem) dockItem.classList.add('agent-picked');
+
+        if (app.prefill) {
+          if (app.widgetId === 'widget-sql' && app.prefill.sqlQuery) {
+            document.getElementById('sqlScratchpad').value = app.prefill.sqlQuery;
+          }
+          if (app.widgetId === 'widget-calendar') {
+            if (app.prefill.subject) document.getElementById('calSubject').value = app.prefill.subject;
+            if (app.prefill.attendees) document.getElementById('calAttendees').value = app.prefill.attendees;
+            if (app.prefill.startTime) document.getElementById('calStart').value = app.prefill.startTime;
+            if (app.prefill.body) document.getElementById('calBody').value = app.prefill.body;
+          }
+          if (app.widgetId === 'widget-mail') {
+            if (app.prefill.to) document.getElementById('mailTo').value = app.prefill.to;
+            if (app.prefill.subject) document.getElementById('mailSubject').value = app.prefill.subject;
+            if (app.prefill.body) document.getElementById('mailBody').value = app.prefill.body;
+          }
+          if (app.widgetId === 'widget-teams') {
+            if (app.prefill.users) document.getElementById('teamsUsers').value = app.prefill.users;
+            if (app.prefill.message) document.getElementById('teamsMessage').value = app.prefill.message;
+          }
+          if (app.widgetId === 'widget-vs' && app.prefill.port) {
+            document.getElementById('vsKillPortInput').value = app.prefill.port;
+          }
+        }
+      });
+
+      const box = document.getElementById('agentDecisionBox');
+      box.classList.add('visible');
+      document.getElementById('agentSummaryText').textContent = res.summary;
+      document.getElementById('agentPickedPills').innerHTML = (res.pickedApps || []).map((a) => `
+        <div class="picked-pill">
+          <strong>✓ ${a.name}</strong>
+          <span>${a.reason}</span>
+        </div>
+      `).join('');
+
+      if (res.pickedApps && res.pickedApps[0]) {
+        const firstWidget = document.getElementById(res.pickedApps[0].widgetId);
+        if (firstWidget) firstWidget.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      showToast(autoExecute ? `Executed workflow: ${res.summary}` : `${res.summary} (Widgets staged & highlighted!)`);
+      if (autoExecute && bridgeOnline) refreshDesktopStatus();
+    }
+
+    function filterWidgets(mode, btn) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.widget-card').forEach((card) => {
+        if (mode === 'all') card.style.display = 'flex';
+        else if (mode === 'picked') card.style.display = card.classList.contains('picked-highlight') ? 'flex' : 'none';
+        else card.style.display = card.getAttribute('data-group') === mode ? 'flex' : 'none';
+      });
+    }
+
+    async function executeArrangeWindows() {
+      const taskbarAlign = getSegVal('taskbarSeg');
+      if (!bridgeOnline) return showToast('Start Launch-Desktop-Tool.bat so Win32 API can tile your windows.');
+      const res = await callAgentApi('/api/action', 'POST', {
+        action: 'arrange-windows',
+        payload: { layout: selectedLayout, taskbarAlign }
+      });
+      if (res) {
+        showToast(res.message);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+        refreshDesktopStatus();
+      }
+    }
+
+    function applyCalTemplate(title, mins) {
+      document.getElementById('calSubject').value = title;
+      document.querySelectorAll('#calDurSeg .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-val') === String(mins));
+      });
+      document.getElementById('calBody').value = `Meeting: ${title}\nLocation: Microsoft Teams Meeting\n\nAgenda:\n1. Key walkthrough & code/schema review\n2. Action items & sign-off`;
+    }
+
+    async function sendCalendarInvite(autoSend) {
+      const payload = {
+        subject: document.getElementById('calSubject').value.trim(),
+        attendees: document.getElementById('calAttendees').value.trim(),
+        startTime: document.getElementById('calStart').value,
+        duration: parseInt(getSegVal('calDurSeg') || '30', 10),
+        location: 'Microsoft Teams Meeting',
+        body: document.getElementById('calBody').value,
+        autoSend
+      };
+      if (!bridgeOnline) return downloadIcsFallback();
+      const res = await callAgentApi('/api/action', 'POST', { action: 'calendar-invite', payload });
+      if (res) {
+        showToast(res.message);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+      }
+    }
+
+    function downloadIcsFallback() {
+      const subject = document.getElementById('calSubject').value.trim() || 'Developer Sync';
+      const startVal = document.getElementById('calStart').value;
+      const dur = parseInt(getSegVal('calDurSeg') || '30', 10);
+      const startDt = startVal ? new Date(startVal) : new Date(Date.now() + 3600000);
+      const endDt = new Date(startDt.getTime() + dur * 60000);
+      const fmt = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const body = document.getElementById('calBody').value.replace(/\r?\n/g, '\\n');
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DevCopilotHub//EN', 'METHOD:REQUEST',
+        'BEGIN:VEVENT', `UID:${Date.now()}@devhub`, `DTSTAMP:${fmt(new Date())}`,
+        `DTSTART:${fmt(startDt)}`, `DTEND:${fmt(endDt)}`,
+        `SUMMARY:${subject}`, 'LOCATION:Microsoft Teams Meeting', `DESCRIPTION:${body}`,
+        'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${subject.replace(/[^a-z0-9]/gi, '_')}.ics`;
+      a.click();
+      showToast('Downloaded .ics invite — click it to open in Outlook!');
+    }
+
+    function applyMailTemplate(kind) {
+      const map = {
+        pr: {
+          sub: '[PR Ready] Feature implementation ready for code review',
+          body: 'Hi Team,\n\nMy PR is up and ready for review:\n- Unit tests & local verification: Passed\n- Key changes: Core service logic & error handling\n\nPlease share your feedback!\nThanks,'
+        },
+        release: {
+          sub: '[Release Notice] Build deployed for QA verification',
+          body: 'Hi QA & Dev Team,\n\nThe latest build has been deployed.\n- Included fixes: Performance tuning & UI updates\n- Rollback plan: Verified\n\nPlease let us know once smoke testing is complete.'
+        },
+        sql: {
+          sub: '[DB Sign-off] Oracle SQL script review & execution plan',
+          body: 'Hi DBA Team,\n\nPlease review the attached/staged Oracle SQL script:\n- Target Schema: APP_CORE\n- Explain plan & index usage verified\n\nThanks,'
+        },
+        eod: {
+          sub: '[Daily Dev Update] Completed tasks & next steps',
+          body: 'Hi Team,\n\nCompleted Today:\n- Implemented feature module & unit tests\n\nIn Progress Tomorrow:\n- Integration testing & QA sign-off\n\nBlockers: None'
+        }
+      };
+      if (map[kind]) {
+        document.getElementById('mailSubject').value = map[kind].sub;
+        document.getElementById('mailBody').value = map[kind].body;
+      }
+    }
+
+    async function sendDeveloperMail() {
+      const payload = {
+        to: document.getElementById('mailTo').value.trim(),
+        subject: document.getElementById('mailSubject').value.trim(),
+        body: document.getElementById('mailBody').value,
+        importance: getSegVal('mailPrioSeg') || 'normal',
+        autoSend: false
+      };
+      if (!bridgeOnline) return openMailtoFallback();
+      const res = await callAgentApi('/api/action', 'POST', { action: 'send-mail', payload });
+      if (res) {
+        showToast(res.message);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+      }
+    }
+
+    function openMailtoFallback() {
+      const to = document.getElementById('mailTo').value.trim();
+      const sub = encodeURIComponent(document.getElementById('mailSubject').value.trim());
+      const body = encodeURIComponent(document.getElementById('mailBody').value);
+      window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
+    }
+
+    function setTeamsQuickMsg(msg) {
+      document.getElementById('teamsMessage').value = msg;
+    }
+
+    async function launchTeamsAction(mode) {
+      const users = document.getElementById('teamsUsers').value.trim();
+      const topic = document.getElementById('teamsTopic').value.trim();
+      const message = document.getElementById('teamsMessage').value.trim();
+      if (!bridgeOnline) {
+        const uri = mode === 'call'
+          ? `msteams:/l/call/0/0?users=${encodeURIComponent(users)}`
+          : `msteams:/l/chat/0/0?users=${encodeURIComponent(users)}&topicName=${encodeURIComponent(topic)}&message=${encodeURIComponent(message)}`;
+        window.location.href = uri;
+        return;
+      }
+      const res = await callAgentApi('/api/action', 'POST', {
+        action: 'teams-chat',
+        payload: { users, topic, message, mode }
+      });
+      if (res) {
+        showToast(res.message);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+      }
+    }
+
+    function setSqlSnippet(type) {
+      const snippets = {
+        sessions: `-- Active Oracle User Sessions\nSELECT sid, serial#, username, status, sql_id, event, seconds_in_wait\nFROM v$session\nWHERE username IS NOT NULL AND status = 'ACTIVE'\nORDER BY seconds_in_wait DESC;`,
+        tables: `-- Recently Analyzed Schema Tables\nSELECT table_name, num_rows, blocks, last_analyzed\nFROM user_tables\nORDER BY last_analyzed DESC NULLS LAST\nFETCH FIRST 25 ROWS ONLY;`,
+        locks: `-- Blocking Locks Diagnostic\nSELECT l1.sid AS blocker_sid, ' IS BLOCKING ' AS status, l2.sid AS blocked_sid\nFROM v$lock l1 JOIN v$lock l2 ON (l1.id1 = l2.id1 AND l1.id2 = l2.id2)\nWHERE l1.block = 1 AND l2.request > 0;`,
+        explain: `-- Generate & Display Explain Plan\nEXPLAIN PLAN FOR\nSELECT * FROM dual;\n\nSELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);`
+      };
+      if (snippets[type]) document.getElementById('sqlScratchpad').value = snippets[type];
+    }
+
+    async function openSqlDeveloper(includeScript) {
+      if (!bridgeOnline) return showToast('Run Launch-Desktop-Tool.bat to launch Oracle SQL Developer.');
+      const payload = {
+        exePath: document.getElementById('sqlExePath').value.trim(),
+        sqlQuery: includeScript ? document.getElementById('sqlScratchpad').value : ''
+      };
+      const res = await callAgentApi('/api/action', 'POST', { action: 'open-sqldeveloper', payload });
+      if (res) {
+        showToast(res.message);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+      }
+    }
+
+    async function runVsAction(subAction) {
+      if (!bridgeOnline) return showToast('Run Launch-Desktop-Tool.bat to run Visual Studio desktop actions.');
+      const payload = {
+        subAction,
+        targetPath: document.getElementById('vsTargetPath').value.trim(),
+        port: parseInt(document.getElementById('vsKillPortInput').value || '5000', 10)
+      };
+      const res = await callAgentApi('/api/action', 'POST', { action: 'visualstudio-tools', payload });
+      if (res) {
+        showToast(res.message);
+        if (res.timeSavedMinutes) document.getElementById('timeSavedVal').textContent = res.timeSavedMinutes;
+      }
+    }
+
+    initDefaultTime();
+    refreshDesktopStatus();
+  </script>
+</body>
+</html>
